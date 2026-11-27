@@ -1,0 +1,21 @@
+{
+  "name": "resume-flow",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "packages/shared",
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm --workspace=backend run dev",
+    "dev:frontend": "npm --workspace=frontend run dev",
+    "build:shared": "npm --workspace=packages/shared run build",
+    "build:backend": "npm --workspace=backend run build",
+    "build:frontend": "npm --workspace=frontend run build",
+    "build": "npm run build:shared && npm run build:backend && npm run build:frontend",
+    "typecheck": "npm --workspace=packages/shared run typecheck && npm --workspace=backend run typecheck && npm --workspace=frontend run typecheck",
+    "test:backend": "npm --workspace=backend run test",
+    "lint:frontend": "npm --workspace=frontend run lint"
+  }
+}
