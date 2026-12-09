@@ -36,6 +36,16 @@ export function createApp() {
     }),
   );
 
+  // The API is never a search destination: keep every response out of search indexes.
+  app.use((_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+
+  app.get('/robots.txt', (_req, res) => {
+    res.type('text/plain').send('User-agent: *\nDisallow: /\n');
+  });
+
   app.use(cookieParser());
   app.use(express.json({ limit: '4mb' }));
   app.use(generalLimiter);

@@ -1,7 +1,10 @@
+import path from 'path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
+// Load backend/.env first, then fall back to root .env.local (where `neon deploy` pulls env vars)
 dotenv.config();
+dotenv.config({ path: path.resolve(__dirname, '../../../.env.local') });
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -9,6 +12,7 @@ const envSchema = z.object({
   APP_NAME: z.string().default('ResumeFlow'),
   FRONTEND_URL: z.string().default('http://localhost:3000'),
   DATABASE_URL: z.string().default('postgresql://resumeflow:resumeflow_dev_password@localhost:5432/resumeflow'),
+  DATABASE_URL_UNPOOLED: z.string().optional(),
   JWT_SECRET: z.string().min(16).default('dev-only-jwt-secret-change-me-in-production-12345'),
   COOKIE_DOMAIN: z.string().optional(),
   AI_PROVIDER: z.enum(['openai', 'gemini']).default('openai'),

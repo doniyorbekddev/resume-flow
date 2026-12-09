@@ -47,6 +47,17 @@ vi.mock('../src/lib/prisma', () => {
           store.users.set(user.id, user);
           return user;
         }),
+        update: vi.fn(async ({ where, data, select }: any) => {
+          const existing = store.users.get(where.id);
+          const updated = { ...existing, ...data, updatedAt: new Date() };
+          store.users.set(where.id, updated);
+          if (!select) return updated;
+          const projected: Record<string, any> = {};
+          for (const [k, v] of Object.entries(select)) {
+            if (v) projected[k] = updated[k];
+          }
+          return projected;
+        }),
       },
       template: {
         upsert: vi.fn(async ({ where, create }: any) => {
@@ -222,6 +233,21 @@ describe('ResumeFlow API', () => {
     expect(cookies).toBeDefined();
     return Array.isArray(cookies) ? cookies : [String(cookies)];
   }
+
+  describe('Search engine indexing protection', () => {
+    it('marks every API response noindex and disallows crawling the API host', async () => {
+      const health = await invokeApp(app, { method: 'GET', url: '/api/health' });
+      expect(health.headers['x-robots-tag']).toBe('noindex, nofollow');
+
+      const privateRes = await invokeApp(app, { method: 'GET', url: '/api/resumes' });
+      expect(privateRes.status).toBe(401);
+      expect(privateRes.headers['x-robots-tag']).toBe('noindex, nofollow');
+
+      const robots = await invokeApp(app, { method: 'GET', url: '/robots.txt' });
+      expect(robots.status).toBe(200);
+      expect(String(robots.body)).toContain('Disallow: /');
+    });
+  });
 
   describe('Auth & Session', () => {
     it('registers a user, sets HttpOnly cookie, and returns /me', async () => {
@@ -406,6 +432,46 @@ describe('ResumeFlow API', () => {
   });
 
   describe('Templates & PDF HTML Renderer', () => {
+    it('serves template catalog via API and returns 404 for unknown template', async () => {
+      const listRes = await invokeApp(app, { method: 'GET', url: '/api/templates' });
+      expect(listRes.status).toBe(200);
+      expect(listRes.body.data.templates).toHaveLength(6);
+
+      const missingRes = await invokeApp(app, { method: 'GET', url: '/api/templates/nonexistent' });
+      expect(missingRes.status).toBe(404);
+    });
+
+    it('rejects unsafe photoUrl values and updates user profile', async () => {
+      const cookies = await registerAndGetCookie('sec@example.com', 'Security Tester');
+
+      const badPhotoRes = await invokeApp(app, {
+        method: 'POST',
+        url: '/api/resumes',
+        cookies,
+        body: {
+          title: 'XSS Test',
+          content: {
+            personalInfo: { photoUrl: 'javascript:alert(1)' },
+          },
+        },
+      });
+      expect(badPhotoRes.status).toBe(400);
+
+      const profileRes = await invokeApp(app, {
+        method: 'PATCH',
+        url: '/api/users/me',
+        cookies,
+        body: { fullName: 'Updated Name', preferredLocale: 'uz' },
+      });
+      expect(profileRes.status).toBe(200);
+      expect(profileRes.body.data.user.fullName).toBe('Updated Name');
+      expect(profileRes.body.data.user.preferredLocale).toBe('uz');
+
+      const aiStatusRes = await invokeApp(app, { method: 'GET', url: '/api/ai/status', cookies });
+      expect(aiStatusRes.status).toBe(200);
+      expect(aiStatusRes.body.data.configured).toBe(false);
+    });
+
     it('renders clean HTML for all 6 templates and sanitizes filenames', () => {
       for (const templateId of TEMPLATE_IDS) {
         const html = renderResumeHtml({

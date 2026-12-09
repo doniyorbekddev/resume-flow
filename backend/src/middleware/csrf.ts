@@ -13,14 +13,23 @@ export function csrfOriginCheck(req: Request, _res: Response, next: NextFunction
   }
 
   const origin = req.headers.origin;
-  if (!origin) {
-    // Allow non-browser API clients (e.g. curl/Postman) when no Origin header is sent,
-    // while browsers always attach Origin on cross-site state-changing requests.
+  if (origin) {
+    if (!env.allowedOrigins.includes(origin)) {
+      return next(new ForbiddenError('Invalid request origin'));
+    }
     return next();
   }
 
-  if (!env.allowedOrigins.includes(origin)) {
-    return next(new ForbiddenError('Invalid request origin'));
+  const referer = req.headers.referer;
+  if (referer) {
+    try {
+      const refOrigin = new URL(referer).origin;
+      if (!env.allowedOrigins.includes(refOrigin)) {
+        return next(new ForbiddenError('Invalid request referer'));
+      }
+    } catch {
+      return next(new ForbiddenError('Invalid request referer'));
+    }
   }
 
   return next();

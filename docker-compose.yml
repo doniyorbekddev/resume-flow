@@ -30,6 +30,7 @@ services:
       NODE_ENV: production
       PORT: 4000
       DATABASE_URL: ${DATABASE_URL:-postgresql://resumeflow:resumeflow_dev_password@postgres:5432/resumeflow}
+      DATABASE_URL_UNPOOLED: ${DATABASE_URL_UNPOOLED:-postgresql://resumeflow:resumeflow_dev_password@postgres:5432/resumeflow}
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-in-production}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
       AI_PROVIDER: ${AI_PROVIDER:-openai}

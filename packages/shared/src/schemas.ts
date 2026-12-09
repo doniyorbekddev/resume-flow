@@ -44,7 +44,18 @@ export const personalInfoSchema = z.object({
   website: z.string().max(250).default(''),
   linkedin: z.string().max(250).default(''),
   github: z.string().max(250).default(''),
-  photoUrl: z.string().max(2000000).optional().default(''),
+  photoUrl: z
+    .string()
+    .max(2000000)
+    .refine(
+      (val) =>
+        val === '' ||
+        /^data:image\/(png|jpeg|jpg|webp);base64,[a-z0-9+/=\s]+$/i.test(val) ||
+        /^https:\/\/[^\s"'<>]+$/i.test(val),
+      { message: 'Photo must be a PNG, JPG, or WebP image or an HTTPS URL' },
+    )
+    .optional()
+    .default(''),
 });
 
 export const experienceItemSchema = z.object({

@@ -633,20 +633,46 @@ export function EducationEditor({ content, onChange }: SectionEditorProps) {
         <div key={item.id} className="rounded-lg border bg-card p-4 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-muted-foreground">Education #{idx + 1}</span>
-            <Button
-              type="button"
-              size="icon"
-              variant="ghost"
-              className="h-7 w-7 text-destructive"
-              onClick={() =>
-                onChange((prev) => ({
-                  ...prev,
-                  education: prev.education.filter((e) => e.id !== item.id),
-                }))
-              }
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7"
+                disabled={idx === 0}
+                onClick={() =>
+                  onChange((prev) => ({ ...prev, education: swapItems(prev.education, idx, 'up') }))
+                }
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7"
+                disabled={idx === content.education.length - 1}
+                onClick={() =>
+                  onChange((prev) => ({ ...prev, education: swapItems(prev.education, idx, 'down') }))
+                }
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="h-7 w-7 text-destructive"
+                onClick={() =>
+                  onChange((prev) => ({
+                    ...prev,
+                    education: prev.education.filter((e) => e.id !== item.id),
+                  }))
+                }
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </Button>
+            </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1 sm:col-span-2">

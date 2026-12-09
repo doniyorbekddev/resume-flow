@@ -32,6 +32,7 @@ interface EditorState {
   content: ResumeContent;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
+  revision: number;
   past: Snapshot[];
   future: Snapshot[];
 
@@ -45,7 +46,7 @@ interface EditorState {
   toggleSectionVisibility: (section: SectionKey) => void;
   moveSection: (section: SectionKey, direction: 'up' | 'down') => void;
   setSaveStatus: (status: SaveStatus) => void;
-  markSaved: () => void;
+  markSaved: (savedRevision: number) => void;
   undo: () => void;
   redo: () => void;
 }
@@ -73,6 +74,7 @@ export const useEditorStore = create<EditorState>((set) => ({
   content: createEmptyResumeContent(),
   saveStatus: 'idle',
   lastSavedAt: null,
+  revision: 0,
   past: [],
   future: [],
 
@@ -93,6 +95,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       },
       saveStatus: 'saved',
       lastSavedAt: resume.updatedAt,
+      revision: 0,
       past: [],
       future: [],
     }),
@@ -102,6 +105,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [...state.past.slice(-MAX_HISTORY + 1), takeSnapshot(state)],
       future: [],
       title,
+      revision: state.revision + 1,
       saveStatus: 'unsaved',
     })),
 
@@ -110,6 +114,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [...state.past.slice(-MAX_HISTORY + 1), takeSnapshot(state)],
       future: [],
       templateId,
+      revision: state.revision + 1,
       saveStatus: 'unsaved',
     })),
 
@@ -118,6 +123,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [...state.past.slice(-MAX_HISTORY + 1), takeSnapshot(state)],
       future: [],
       language,
+      revision: state.revision + 1,
       saveStatus: 'unsaved',
     })),
 
@@ -126,6 +132,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [...state.past.slice(-MAX_HISTORY + 1), takeSnapshot(state)],
       future: [],
       status,
+      revision: state.revision + 1,
       saveStatus: 'unsaved',
     })),
 
@@ -134,6 +141,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [...state.past.slice(-MAX_HISTORY + 1), takeSnapshot(state)],
       future: [],
       themeSettings: { ...state.themeSettings, ...patch },
+      revision: state.revision + 1,
       saveStatus: 'unsaved',
     })),
 
@@ -142,6 +150,7 @@ export const useEditorStore = create<EditorState>((set) => ({
       past: [...state.past.slice(-MAX_HISTORY + 1), takeSnapshot(state)],
       future: [],
       content: updater(state.content),
+      revision: state.revision + 1,
       saveStatus: 'unsaved',
     })),
 
@@ -160,6 +169,7 @@ export const useEditorStore = create<EditorState>((set) => ({
           ...state.themeSettings,
           hiddenSections: Array.from(hidden),
         },
+        revision: state.revision + 1,
         saveStatus: 'unsaved',
       };
     }),
@@ -179,17 +189,18 @@ export const useEditorStore = create<EditorState>((set) => ({
           ...state.themeSettings,
           sectionOrder: order,
         },
+        revision: state.revision + 1,
         saveStatus: 'unsaved',
       };
     }),
 
   setSaveStatus: (saveStatus) => set({ saveStatus }),
 
-  markSaved: () =>
-    set({
-      saveStatus: 'saved',
+  markSaved: (savedRevision) =>
+    set((state) => ({
+      saveStatus: state.revision === savedRevision ? 'saved' : 'unsaved',
       lastSavedAt: new Date().toISOString(),
-    }),
+    })),
 
   undo: () =>
     set((state) => {
@@ -199,6 +210,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         ...previous,
         past: state.past.slice(0, -1),
         future: [takeSnapshot(state), ...state.future.slice(0, MAX_HISTORY - 1)],
+        revision: state.revision + 1,
         saveStatus: 'unsaved',
       };
     }),
@@ -211,6 +223,7 @@ export const useEditorStore = create<EditorState>((set) => ({
         ...next,
         past: [...state.past.slice(-MAX_HISTORY + 1), takeSnapshot(state)],
         future: state.future.slice(1),
+        revision: state.revision + 1,
         saveStatus: 'unsaved',
       };
     }),

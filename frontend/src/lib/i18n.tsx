@@ -1,8 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { LOCALE_COOKIE, isLocale, type Locale } from '@/i18n/config';
 
-export type UiLocale = 'en' | 'uz';
+export type UiLocale = Locale;
 
 const dictionaries = {
   en: {
@@ -10,18 +11,11 @@ const dictionaries = {
       templates: 'Templates',
       howItWorks: 'How it works',
       features: 'Features',
+      guides: 'CV guides',
       login: 'Log in',
       getStarted: 'Get started',
       dashboard: 'Dashboard',
       logout: 'Log out',
-    },
-    hero: {
-      badge: 'AI-Powered CV Platform',
-      headline: 'Create a professional CV that gets noticed.',
-      subheadline:
-        'Build a beautiful, job-ready resume in minutes. Choose a template, tell your story, and download your CV.',
-      primaryCta: 'Create my CV',
-      secondaryCta: 'Explore templates',
     },
     dashboard: {
       welcome: 'Welcome back',
@@ -57,18 +51,11 @@ const dictionaries = {
       templates: 'Shablonlar',
       howItWorks: 'Qanday ishlaydi',
       features: 'Imkoniyatlar',
+      guides: 'Qo‘llanmalar',
       login: 'Kirish',
       getStarted: 'Boshlash',
       dashboard: 'Boshqaruv paneli',
       logout: 'Chiqish',
-    },
-    hero: {
-      badge: 'AI asosidagi CV platformasi',
-      headline: 'E’tiborni tortadigan professional CV yarating.',
-      subheadline:
-        'Bir necha daqiqada chiroyli va ishga tayyor rezyume tuzing. Shablon tanlang, tajribangizni kiriting va PDF yuklab oling.',
-      primaryCta: 'CV yaratish',
-      secondaryCta: 'Shablonlarni ko‘rish',
     },
     dashboard: {
       welcome: 'Xush kelibsiz',
@@ -99,7 +86,7 @@ const dictionaries = {
       previewTab: 'Ko‘rish',
     },
   },
-} as const;
+} as const satisfies Record<Locale, unknown>;
 
 type Dictionary = (typeof dictionaries)[UiLocale];
 
@@ -115,21 +102,38 @@ const I18nContext = createContext<I18nContextValue>({
   t: dictionaries.en,
 });
 
-export function I18nProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<UiLocale>('en');
+function persistLocale(next: UiLocale) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem('rf_ui_locale', next);
+  document.cookie = `${LOCALE_COOKIE}=${next}; path=/; max-age=31536000; samesite=lax`;
+}
+
+/**
+ * When `locale` is passed (localized public pages), the URL is the source of truth and the
+ * UI renders that language on the server. Otherwise (private app pages) the saved preference is used.
+ */
+export function I18nProvider({ children, locale: fixedLocale }: { children: React.ReactNode; locale?: UiLocale }) {
+  const [storedLocale, setLocaleState] = useState<UiLocale>(fixedLocale ?? 'en');
+  const locale = fixedLocale ?? storedLocale;
 
   useEffect(() => {
+    if (fixedLocale) {
+      persistLocale(fixedLocale);
+      return;
+    }
     const saved = typeof window !== 'undefined' ? window.localStorage.getItem('rf_ui_locale') : null;
-    if (saved === 'en' || saved === 'uz') {
+    if (isLocale(saved)) {
       setLocaleState(saved);
     }
-  }, []);
+  }, [fixedLocale]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const setLocale = (next: UiLocale) => {
     setLocaleState(next);
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('rf_ui_locale', next);
-    }
+    persistLocale(next);
   };
 
   return (
