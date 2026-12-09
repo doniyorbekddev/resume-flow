@@ -24,17 +24,21 @@ export function createApp() {
     }),
   );
 
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || env.allowedOrigins.includes(origin)) {
-          return callback(null, true);
-        }
-        return callback(new Error('CORS origin not allowed'));
-      },
-      credentials: true,
-    }),
-  );
+  const corsOptions: cors.CorsOptions = {
+    origin(origin, callback) {
+      const normalized = origin?.replace(/\/+$/, '');
+      if (!normalized || env.allowedOrigins.includes(normalized)) {
+        return callback(null, true);
+      }
+      return callback(new Error('CORS origin not allowed'));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  };
+
+  app.use(cors(corsOptions));
+  app.options('*', cors(corsOptions));
 
   // The API is never a search destination: keep every response out of search indexes.
   app.use((_req, res, next) => {
