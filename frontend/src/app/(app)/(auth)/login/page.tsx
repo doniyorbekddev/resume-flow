@@ -15,12 +15,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { GoogleAuthButton, useOAuthErrorFromQuery } from '@/features/auth/GoogleAuthButton';
 
 export default function LoginPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const oauthError = useOAuthErrorFromQuery();
+  const displayError = serverError || oauthError;
 
   const {
     register,
@@ -58,13 +61,16 @@ export default function LoginPage() {
           <CardTitle className="text-xl">Sign in to your account</CardTitle>
           <CardDescription>Access your saved resumes and continue editing.</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="space-y-4">
+          {displayError && (
+            <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {displayError}
+            </div>
+          )}
+
+          <GoogleAuthButton from="login" label="Continue with Google" />
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            {serverError && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                {serverError}
-              </div>
-            )}
 
             <div className="space-y-1.5">
               <Label htmlFor="email">Email</Label>

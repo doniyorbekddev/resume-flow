@@ -15,6 +15,9 @@ const envSchema = z.object({
   DATABASE_URL_UNPOOLED: z.string().optional(),
   JWT_SECRET: z.string().min(16).default('dev-only-jwt-secret-change-me-in-production-12345'),
   COOKIE_DOMAIN: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
+  GOOGLE_CALLBACK_URL: z.string().optional().default(''),
   AI_PROVIDER: z.enum(['openai', 'gemini']).default('openai'),
   AI_API_KEY: z.string().optional().default(''),
   AI_MODEL: z.string().optional().default(''),
@@ -27,11 +30,17 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+const allowedOrigins = parsed.data.FRONTEND_URL.split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
 export const env = {
   ...parsed.data,
   isProd: parsed.data.NODE_ENV === 'production',
   isTest: parsed.data.NODE_ENV === 'test',
-  allowedOrigins: parsed.data.FRONTEND_URL.split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
-    .filter(Boolean),
+  allowedOrigins,
+  primaryFrontendUrl: allowedOrigins[0] || 'http://localhost:3000',
+  googleCallbackUrl:
+    parsed.data.GOOGLE_CALLBACK_URL?.trim() ||
+    `http://localhost:${parsed.data.PORT}/api/auth/google/callback`,
 };

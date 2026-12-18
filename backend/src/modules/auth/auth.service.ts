@@ -50,6 +50,10 @@ export async function authenticateUser(input: LoginInput) {
     throw new UnauthorizedError('Invalid email or password');
   }
 
+  if (!user.passwordHash) {
+    throw new UnauthorizedError('This account uses Google Sign-In. Please continue with Google.');
+  }
+
   const valid = await bcrypt.compare(input.password, user.passwordHash);
   if (!valid) {
     throw new UnauthorizedError('Invalid email or password');
@@ -62,6 +66,62 @@ export async function authenticateUser(input: LoginInput) {
     preferredLocale: user.preferredLocale,
     createdAt: user.createdAt,
   };
+}
+
+export async function findOrCreateGoogleUser(profile: {
+  googleId: string;
+  email: string;
+  fullName: string;
+  avatarUrl?: string;
+}) {
+  const email = profile.email.toLowerCase().trim();
+
+  const existing = await prisma.user.findFirst({
+    where: {
+      OR: [{ googleId: profile.googleId }, { email }],
+    },
+  });
+
+  if (existing) {
+    const updated = await prisma.user.update({
+      where: { id: existing.id },
+      data: {
+        ...(existing.googleId ? {} : { googleId: profile.googleId }),
+        ...(profile.avatarUrl && !existing.avatarUrl ? { avatarUrl: profile.avatarUrl } : {}),
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        preferredLocale: true,
+        createdAt: true,
+      },
+    });
+    return updated;
+  }
+
+  return prisma.user.create({
+    data: {
+      fullName: profile.fullName.trim(),
+      email,
+      googleId: profile.googleId,
+      avatarUrl: profile.avatarUrl ?? null,
+      passwordHash: null,
+      subscription: {
+        create: {
+          plan: 'FREE',
+          status: 'ACTIVE',
+        },
+      },
+    },
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      preferredLocale: true,
+      createdAt: true,
+    },
+  });
 }
 
 export async function requestPasswordReset(emailInput: string) {

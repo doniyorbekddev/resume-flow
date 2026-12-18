@@ -310,6 +310,16 @@ describe('ResumeFlow API', () => {
       const res = await invokeApp(app, { method: 'GET', url: '/api/resumes' });
       expect(res.status).toBe(401);
     });
+
+    it('reports Google OAuth provider status and handles unconfigured redirect gracefully', async () => {
+      const providersRes = await invokeApp(app, { method: 'GET', url: '/api/auth/providers' });
+      expect(providersRes.status).toBe(200);
+      expect(providersRes.body.data.google).toBe(false);
+
+      const startRes = await invokeApp(app, { method: 'GET', url: '/api/auth/google?from=register' });
+      expect(startRes.status).toBe(302);
+      expect(String(startRes.headers.location)).toContain('/register?error=google_not_configured');
+    });
   });
 
   describe('Resumes CRUD & Ownership Protection', () => {
